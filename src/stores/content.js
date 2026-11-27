@@ -6,22 +6,34 @@ import { about as localAbout } from '@/data/about.js'
 import { contact as localContact } from '@/data/contact.js'
 import { cv as localCv } from '@/data/cv.js'
 
+const LOAD_TIMEOUT = 3000
+
 export const useContentStore = defineStore('content', () => {
   const projects = ref(localProjects)
   const about = ref(localAbout)
   const contact = ref(localContact)
   const cv = ref(localCv)
   const fromSupabase = ref(false)
+  const loaded = ref(false)
 
   const settings = { about, contact, cv }
 
   async function load() {
+    try {
+      await fetchFromSupabase()
+    } finally {
+      loaded.value = true
+    }
+  }
+
+  async function fetchFromSupabase() {
     if (!supabase) {
       return
     }
+    const signal = AbortSignal.timeout(LOAD_TIMEOUT)
     const [projectsRes, settingsRes] = await Promise.all([
-      supabase.from('projects').select('*').order('position').order('id'),
-      supabase.from('settings').select('key, value'),
+      supabase.from('projects').select('*').order('position').order('id').abortSignal(signal),
+      supabase.from('settings').select('key, value').abortSignal(signal),
     ])
     if (projectsRes.error || settingsRes.error) {
       console.warn('Supabase indisponible, données locales utilisées', projectsRes.error || settingsRes.error)
@@ -36,5 +48,5 @@ export const useContentStore = defineStore('content', () => {
     fromSupabase.value = true
   }
 
-  return { projects, about, contact, cv, fromSupabase, load }
+  return { projects, about, contact, cv, fromSupabase, loaded, load }
 })

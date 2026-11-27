@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useContentStore } from '../stores/content.js'
 
 const emit = defineEmits(['login'])
-const { about } = storeToRefs(useContentStore())
+const { about, loaded } = storeToRefs(useContentStore())
 const WELCOME_DELAY = 1000
 
 const welcome = ref(false)
@@ -35,7 +35,8 @@ onUnmounted(() => clearTimeout(timer))
       <div class="divider"></div>
 
       <div class="right">
-        <button class="user" type="button" @click="start()">
+        <p v-if="!loaded" class="waiting">Veuillez patienter...</p>
+        <button v-else class="user" type="button" @click="start()">
           <img :src="about.photo" alt="" class="user-photo">
           <span class="user-text">
             <span class="user-name">{{ about.name }}</span>
@@ -162,6 +163,12 @@ onUnmounted(() => clearTimeout(timer))
 .user-title {
   font-size: 12px;
   color: #d3e5fa;
+}
+
+.waiting {
+  margin: 0;
+  padding: 8px;
+  font-size: 18px;
 }
 
 .welcome {
